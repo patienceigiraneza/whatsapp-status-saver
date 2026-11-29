@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "status-saver",
+    "name": "Status Saver",
     "slug": "status-saver",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,15 +11,32 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#075E54",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.statussaver.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Status Saver to save statuses to your gallery.",
+          "savePhotosPermission": "Allow Status Saver to save statuses to your gallery.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo",
+            "video",
+            "audio"
+          ]
+        }
+      ],
+      "expo-video"
+    ]
   }
 }
