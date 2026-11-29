@@ -2,6 +2,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import type { GridItem } from './MediaGrid';
 
 type Props = {
@@ -17,6 +18,7 @@ export function Viewer({ item, onClose, onDownload, onShare, saving }: Props) {
     <Modal visible={!!item} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {item && (
         <SafeAreaView style={styles.root}>
+          <StatusBar style="light" hidden={false} />
           <View style={styles.media}>
             {item.kind === 'image' ? (
               <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />

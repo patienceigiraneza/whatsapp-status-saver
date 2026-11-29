@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Asset } from 'expo-media-library/legacy';
 import {
   SOURCES,
@@ -44,6 +44,7 @@ export default function App() {
 }
 
 function Main() {
+  const insets = useSafeAreaInsets();
   const [connected, setConnected] = useState<Record<SourceId, boolean> | null>(null);
   const [showSetup, setShowSetup] = useState(false);
   const [statuses, setStatuses] = useState<StatusItem[]>([]);
@@ -158,7 +159,12 @@ function Main() {
     }
   };
 
-  if (!connected) return <SafeAreaView style={styles.root} />;
+  if (!connected)
+    return (
+      <View style={[styles.root, { backgroundColor: colors.primaryDark }]}>
+        <StatusBar style="light" hidden={false} />
+      </View>
+    );
 
   const emptyText =
     tab === 'saved'
@@ -166,9 +172,10 @@ function Main() {
       : `No ${TABS.find((t) => t.id === tab)!.label.toLowerCase()} found.\n\nOpen WhatsApp, view some statuses, then pull down to refresh.`;
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-      <StatusBar style="light" />
-      <View style={styles.header}>
+    <View style={[styles.root, { paddingBottom: insets.bottom }]}>
+      {/* White clock/battery icons on the dark green header, which extends under the phone's status bar */}
+      <StatusBar style="light" hidden={false} />
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <Text style={styles.title}>Status Saver</Text>
         <Pressable onPress={() => setShowSetup((v) => !v)} hitSlop={8}>
           <Text style={styles.headerBtn}>{showSetup ? 'Done' : 'Folders'}</Text>
@@ -231,7 +238,7 @@ function Main() {
         onShare={open && tab !== 'saved' ? share : undefined}
         saving={!!open && savingKey === open.key}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

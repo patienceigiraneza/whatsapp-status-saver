@@ -32,6 +32,13 @@
     },
     "plugins": [
       [
+        "expo-status-bar",
+        {
+          "style": "light",
+          "hidden": false
+        }
+      ],
+      [
         "expo-media-library",
         {
           "photosPermission": "Allow Status Saver to save statuses to your gallery.",
