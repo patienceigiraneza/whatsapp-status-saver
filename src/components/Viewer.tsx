@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,40 +7,92 @@ import { StatusBar } from 'expo-status-bar';
 import type { GridItem } from './MediaGrid';
 
 type Props = {
-  item: GridItem | null;
+  items: GridItem[];
+  /** Index of the item to show, or null when the viewer is closed. */
+  index: number | null;
+  onIndexChange: (index: number) => void;
   onClose: () => void;
   onDownload?: (item: GridItem) => void;
   onShare?: (item: GridItem) => void;
-  saving?: boolean;
+  savingKey?: string | null;
 };
 
-export function Viewer({ item, onClose, onDownload, onShare, saving }: Props) {
+export function Viewer({ items, index, onIndexChange, onClose, onDownload, onShare, savingKey }: Props) {
+  const visible = index !== null && index < items.length;
   return (
-    <Modal visible={!!item} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      {item && (
-        <SafeAreaView style={styles.root}>
-          <StatusBar style="light" hidden={false} />
-          <View style={styles.media}>
-            {item.kind === 'image' ? (
-              <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
-            ) : (
-              <Player uri={item.uri} audioOnly={item.kind === 'audio'} />
-            )}
-          </View>
-          <View style={styles.bar}>
-            <Btn label="✕ Close" onPress={onClose} />
-            {onShare && <Btn label="↗ Share" onPress={() => onShare(item)} />}
-            {onDownload && (
-              <Btn
-                label={saving ? 'Saving…' : item.saved ? '✓ Saved' : '⬇ Download'}
-                onPress={() => onDownload(item)}
-                primary
-              />
-            )}
-          </View>
-        </SafeAreaView>
+    <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      {visible && (
+        <Pager
+          items={items}
+          index={index}
+          onIndexChange={onIndexChange}
+          onClose={onClose}
+          onDownload={onDownload}
+          onShare={onShare}
+          savingKey={savingKey}
+        />
       )}
     </Modal>
+  );
+}
+
+/** Swipe left/right to move between statuses. Only the visible page plays video/audio. */
+function Pager({ items, index, onIndexChange, onClose, onDownload, onShare, savingKey }: Props & { index: number }) {
+  const { width } = useWindowDimensions();
+  // Index at the moment the viewer opened; the list scrolls there once.
+  const [startIndex] = useState(index);
+  const item = items[index];
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="light" hidden={false} />
+      <Text style={styles.counter}>
+        {index + 1} / {items.length}
+      </Text>
+
+      <FlatList
+        style={styles.media}
+        data={items}
+        keyExtractor={(i) => i.key}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        initialScrollIndex={startIndex}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+        windowSize={3}
+        initialNumToRender={1}
+        maxToRenderPerBatch={2}
+        onMomentumScrollEnd={(e) => {
+          const i = Math.round(e.nativeEvent.contentOffset.x / width);
+          if (i !== index && i >= 0 && i < items.length) onIndexChange(i);
+        }}
+        renderItem={({ item: page, index: i }) => (
+          <View style={{ width, flex: 1 }}>
+            {page.kind === 'image' ? (
+              <Image source={{ uri: page.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
+            ) : i === index ? (
+              <Player uri={page.uri} audioOnly={page.kind === 'audio'} />
+            ) : page.kind === 'video' ? (
+              <Image source={{ uri: page.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
+            ) : (
+              <AudioArt />
+            )}
+          </View>
+        )}
+      />
+
+      <View style={styles.bar}>
+        <Btn label="✕ Close" onPress={onClose} />
+        {onShare && <Btn label="↗ Share" onPress={() => onShare(item)} />}
+        {onDownload && (
+          <Btn
+            label={savingKey === item.key ? 'Saving…' : item.saved ? '✓ Saved' : '⬇ Download'}
+            onPress={() => onDownload(item)}
+            primary
+          />
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -52,12 +105,16 @@ function Player({ uri, audioOnly }: { uri: string; audioOnly: boolean }) {
   });
   return (
     <View style={StyleSheet.absoluteFill}>
-      {audioOnly && (
-        <View style={styles.audioArt}>
-          <Text style={styles.audioIcon}>♪</Text>
-        </View>
-      )}
+      {audioOnly && <AudioArt />}
       <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls />
+    </View>
+  );
+}
+
+function AudioArt() {
+  return (
+    <View style={styles.audioArt}>
+      <Text style={styles.audioIcon}>♪</Text>
     </View>
   );
 }
@@ -73,6 +130,7 @@ function Btn({ label, onPress, primary }: { label: string; onPress: () => void; 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   media: { flex: 1 },
+  counter: { color: '#fff', textAlign: 'center', paddingVertical: 8, fontWeight: '600', opacity: 0.8 },
   audioArt: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   audioIcon: { fontSize: 96, color: '#fff' },
   bar: { flexDirection: 'row', justifyContent: 'space-around', padding: 12, gap: 8 },

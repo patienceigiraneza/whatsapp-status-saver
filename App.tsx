@@ -53,7 +53,8 @@ function Main() {
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('image');
   const [filter, setFilter] = useState<Filter>('all');
-  const [open, setOpen] = useState<GridItem | null>(null);
+  // Key of the status open in the full-screen viewer (keeps the right item if the list refreshes).
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
   const loadConnected = useCallback(async () => {
@@ -133,6 +134,9 @@ function Main() {
     [saved],
   );
 
+  const gridItems = tab === 'saved' ? savedGrid : statusGrid;
+  const openIndex = openKey ? gridItems.findIndex((g) => g.key === openKey) : -1;
+
   const download = async (g: GridItem) => {
     const item = byKey.get(g.key);
     if (!item) return;
@@ -142,7 +146,6 @@ function Main() {
       toast('Saved to gallery › Status Saver');
       setSavedNames(await getSavedNames());
       setSaved(await listSaved());
-      setOpen((o) => (o && o.key === g.key ? { ...o, saved: true } : o));
     } catch (e) {
       Alert.alert('Save failed', (e as Error).message);
     } finally {
@@ -220,10 +223,10 @@ function Main() {
           )}
 
           <MediaGrid
-            items={tab === 'saved' ? savedGrid : statusGrid}
+            items={gridItems}
             refreshing={refreshing}
             onRefresh={refresh}
-            onOpen={setOpen}
+            onOpen={(g) => setOpenKey(g.key)}
             onDownload={tab === 'saved' ? undefined : download}
             savingKey={savingKey}
             empty={emptyText}
@@ -232,11 +235,13 @@ function Main() {
       )}
 
       <Viewer
-        item={open}
-        onClose={() => setOpen(null)}
-        onDownload={open && tab !== 'saved' ? download : undefined}
-        onShare={open && tab !== 'saved' ? share : undefined}
-        saving={!!open && savingKey === open.key}
+        items={gridItems}
+        index={openIndex >= 0 ? openIndex : null}
+        onIndexChange={(i) => setOpenKey(gridItems[i].key)}
+        onClose={() => setOpenKey(null)}
+        onDownload={tab !== 'saved' ? download : undefined}
+        onShare={tab !== 'saved' ? share : undefined}
+        savingKey={savingKey}
       />
     </View>
   );
