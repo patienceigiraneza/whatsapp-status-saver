@@ -28,11 +28,13 @@ Notes:
 - Only statuses you have opened in WhatsApp are available, and WhatsApp deletes them after about 24 hours, so save them before then.
 - If the picker does not open in `.Statuses`, navigate to `Android/media/com.whatsapp/WhatsApp/Media/.Statuses` (Business: `Android/media/com.whatsapp.w4b/WhatsApp Business/Media/.Statuses`).
 
+## App size
+
+`app.json` builds only for 64-bit ARM phones (`arm64-v8a`, nearly every Android phone from the last 7+ years), removes unused code and resources, and compresses native libraries. That cuts the APK to roughly a third of the default universal build. To support very old 32-bit phones too, add `"armeabi-v7a"` to `buildArchs`.
+
 ## Development
 
 ```bash
-npx eas-cli@latest build -p android --profile development   # install this dev APK once
-npx expo start                                               # then live-reload from your computer
 npx tsc --noEmit && npx expo lint                            # checks
 ```
 
