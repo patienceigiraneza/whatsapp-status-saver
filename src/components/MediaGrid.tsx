@@ -10,6 +10,8 @@ export type GridItem = {
   kind: MediaKind;
   badge?: string; // e.g. "WA" / "WB"
   saved?: boolean;
+  /** Song stored separately for a picture status; plays along with the picture. */
+  audioUri?: string;
 };
 
 type Props = {
@@ -52,6 +54,11 @@ export function MediaGrid({ items, refreshing, onRefresh, onOpen, onDownload, sa
             <Image source={{ uri: item.uri }} style={styles.thumb} contentFit="cover" recyclingKey={item.key} />
           )}
 
+          {item.audioUri && (
+            <View style={styles.song}>
+              <Text style={styles.songText}>♪ Song</Text>
+            </View>
+          )}
           {item.kind === 'video' && (
             <View style={styles.play}>
               <Text style={styles.playText}>▶</Text>
@@ -94,6 +101,8 @@ const styles = StyleSheet.create({
   playText: { color: '#fff', fontSize: 16, marginLeft: 2 },
   badge: { position: 'absolute', top: 4, left: 4, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
+  song: { position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  songText: { color: '#fff', fontSize: 10, fontWeight: '700' },
   download: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: colors.primary, paddingVertical: 6, alignItems: 'center' },
   downloaded: { backgroundColor: '#555' },
   downloadText: { color: '#fff', fontWeight: '700', fontSize: 12 },

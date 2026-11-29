@@ -125,6 +125,7 @@ function Main() {
           kind: s.kind,
           badge: SOURCES[s.source].short,
           saved: savedNames.has(savedKey(s)),
+          audioUri: s.audio?.uri,
         })),
     [statuses, tab, filter, savedNames],
   );

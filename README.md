@@ -25,6 +25,7 @@ npx eas-cli@latest build -p android --profile preview
 4. Browse **Images / Videos / Audio**, tap **Save**. Saved files appear in your Gallery under **Status Saver** and in the **Saved** tab.
 
 Notes:
+- Picture statuses whose song WhatsApp stores as a separate file are shown as one status with a **♪ Song** label. The song plays in the viewer, and **Save** stores both the picture and the song in the Status Saver album. Pairing uses the same file name, otherwise files written within 5 seconds of each other.
 - Only statuses you have opened in WhatsApp are available, and WhatsApp deletes them after about 24 hours, so save them before then.
 - If the picker does not open in `.Statuses`, navigate to `Android/media/com.whatsapp/WhatsApp/Media/.Statuses` (Business: `Android/media/com.whatsapp.w4b/WhatsApp Business/Media/.Statuses`).
 

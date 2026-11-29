@@ -13,10 +13,27 @@ export async function ensureMediaPermission() {
 }
 
 /** Copies a SAF content:// file to a plain file:// path in the app cache. */
-async function toCacheFile(item: StatusItem) {
-  const dest = `${cacheDirectory}${item.source}_${item.name}`;
-  await copyAsync({ from: item.uri, to: dest });
+async function toCacheFile(file: { uri: string; name: string }, source: StatusItem['source']) {
+  const dest = `${cacheDirectory}${source}_${file.name}`;
+  await copyAsync({ from: file.uri, to: dest });
   return dest;
+}
+
+/** Adds one file to the gallery, in the "Status Saver" album. */
+async function addToGallery(file: { uri: string; name: string }, source: StatusItem['source']) {
+  const local = await toCacheFile(file, source);
+  try {
+    const asset = await MediaLibrary.createAssetAsync(local);
+    try {
+      const album = await MediaLibrary.getAlbumAsync(ALBUM_NAME);
+      if (album) await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
+      else await MediaLibrary.createAlbumAsync(ALBUM_NAME, asset, false);
+    } catch {
+      // Some phones refuse albums for audio files; the file is still saved (Music folder).
+    }
+  } finally {
+    await deleteAsync(local, { idempotent: true });
+  }
 }
 
 export async function getSavedNames(): Promise<Set<string>> {
@@ -32,29 +49,18 @@ async function rememberSaved(key: string) {
 
 export const savedKey = (item: StatusItem) => `${item.source}/${item.name}`;
 
-/** Saves a status into the gallery, in the "Status Saver" album. */
+/** Saves a status into the gallery ("Status Saver" album). A picture with a song saves both files. */
 export async function saveStatus(item: StatusItem): Promise<void> {
   if (!(await ensureMediaPermission())) {
     throw new Error('Permission to save to your gallery was denied.');
   }
-  const local = await toCacheFile(item);
-  try {
-    const asset = await MediaLibrary.createAssetAsync(local);
-    try {
-      const album = await MediaLibrary.getAlbumAsync(ALBUM_NAME);
-      if (album) await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
-      else await MediaLibrary.createAlbumAsync(ALBUM_NAME, asset, false);
-    } catch {
-      // Some phones refuse albums for audio files; the file is still saved (Music folder).
-    }
-    await rememberSaved(savedKey(item));
-  } finally {
-    await deleteAsync(local, { idempotent: true });
-  }
+  await addToGallery(item, item.source);
+  if (item.audio) await addToGallery(item.audio, item.source);
+  await rememberSaved(savedKey(item));
 }
 
 export async function shareStatus(item: StatusItem) {
-  const local = await toCacheFile(item);
+  const local = await toCacheFile(item, item.source);
   await Sharing.shareAsync(local);
 }
 

@@ -10,7 +10,9 @@ export type StatusItem = {
   name: string;
   kind: MediaKind;
   source: SourceId;
-  modified: number;
+  modified: number; // seconds since epoch
+  /** Song stored by WhatsApp as a separate file for a picture status; plays and saves with the picture. */
+  audio?: { uri: string; name: string };
 };
 
 export const SOURCES: Record<SourceId, { label: string; short: string; folder: string; legacyFolder: string }> = {
@@ -106,7 +108,43 @@ async function listSource(source: SourceId): Promise<StatusItem[]> {
       return { uri, name, kind, source, modified };
     }),
   );
-  return items.filter((i): i is StatusItem => i !== null);
+  return pairSongs(items.filter((i): i is StatusItem => i !== null));
+}
+
+const baseName = (name: string) => name.replace(/\.[^.]+$/, '');
+/** A picture and its song are written by WhatsApp at about the same moment (`modified` is in seconds). */
+const PAIR_WINDOW_S = 5;
+
+/**
+ * Some picture statuses with music are stored as two files: the picture and the song.
+ * Attach each song to its picture (same file name, otherwise the picture saved closest in time)
+ * so they show, play and save as one status. Songs with no matching picture stay as audio statuses.
+ */
+function pairSongs(items: StatusItem[]): StatusItem[] {
+  const images = items.filter((i) => i.kind === 'image');
+  const claimed = new Set<StatusItem>();
+  const paired = new Set<StatusItem>();
+
+  for (const song of items.filter((i) => i.kind === 'audio')) {
+    let match = images.find((img) => !claimed.has(img) && baseName(img.name) === baseName(song.name));
+    if (!match && song.modified > 0) {
+      let best = PAIR_WINDOW_S + 1;
+      for (const img of images) {
+        if (claimed.has(img) || img.modified <= 0) continue;
+        const diff = Math.abs(img.modified - song.modified);
+        if (diff < best) {
+          best = diff;
+          match = img;
+        }
+      }
+    }
+    if (match) {
+      claimed.add(match);
+      paired.add(song);
+      match.audio = { uri: song.uri, name: song.name };
+    }
+  }
+  return items.filter((i) => !paired.has(i));
 }
 
 /** All statuses from every granted source (WhatsApp + Business), newest first. */

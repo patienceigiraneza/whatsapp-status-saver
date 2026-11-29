@@ -69,7 +69,10 @@ function Pager({ items, index, onIndexChange, onClose, onDownload, onShare, savi
         renderItem={({ item: page, index: i }) => (
           <View style={{ width, flex: 1 }}>
             {page.kind === 'image' ? (
-              <Image source={{ uri: page.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
+              <>
+                <Image source={{ uri: page.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
+                {page.audioUri && i === index && <SongPlayer uri={page.audioUri} />}
+              </>
             ) : i === index ? (
               <Player uri={page.uri} audioOnly={page.kind === 'audio'} />
             ) : page.kind === 'video' ? (
@@ -111,6 +114,21 @@ function Player({ uri, audioOnly }: { uri: string; audioOnly: boolean }) {
   );
 }
 
+/** The separately stored song of a picture status: plays over the picture with a small control bar. */
+function SongPlayer({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, (p) => {
+    p.loop = true;
+    p.muted = false;
+    p.play();
+  });
+  return (
+    <View style={styles.songBar}>
+      <Text style={styles.songLabel}>♪ Song</Text>
+      <VideoView player={player} style={styles.songControls} nativeControls />
+    </View>
+  );
+}
+
 function AudioArt() {
   return (
     <View style={styles.audioArt}>
@@ -133,6 +151,9 @@ const styles = StyleSheet.create({
   counter: { color: '#fff', textAlign: 'center', paddingVertical: 8, fontWeight: '600', opacity: 0.8 },
   audioArt: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   audioIcon: { fontSize: 96, color: '#fff' },
+  songBar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' },
+  songLabel: { color: '#fff', fontWeight: '700', paddingHorizontal: 12, paddingTop: 6 },
+  songControls: { height: 64, width: '100%' },
   bar: { flexDirection: 'row', justifyContent: 'space-around', padding: 12, gap: 8 },
   btn: { flex: 1, paddingVertical: 12, borderRadius: 24, backgroundColor: '#333', alignItems: 'center' },
   btnPrimary: { backgroundColor: '#128C7E' },
